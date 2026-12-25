@@ -1,0 +1,527 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Blog</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f5f7;color:#222;font-family:Arial,sans-serif}
+header{background:#172554;color:white;padding:22px 5%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+header h1{margin:0;font-size:25px}
+nav a,nav button{color:white;background:none;border:0;text-decoration:none;margin-left:15px;cursor:pointer;font-size:15px}
+.container{max-width:1100px;margin:25px auto;padding:0 15px}
+.hero{background:white;padding:30px;border-radius:12px;margin-bottom:22px}
+.hero h2{margin-top:0}
+.layout{display:grid;grid-template-columns:2fr 1fr;gap:22px}
+.post{background:white;border-radius:12px;margin-bottom:20px;overflow:hidden}
+.post img{width:100%;max-height:360px;object-fit:cover}
+.post-body{padding:22px}
+.post h2{margin-top:0}
+.post p{line-height:1.8;white-space:pre-wrap}
+.meta{color:#777;font-size:13px}
+.tag{display:inline-block;background:#e0e7ff;color:#1e40af;padding:5px 10px;border-radius:20px;font-size:12px}
+.side,.panel{background:white;padding:22px;border-radius:12px;margin-bottom:20px}
+button,.btn{background:#1d4ed8;color:white;border:0;padding:10px 16px;border-radius:6px;cursor:pointer}
+button:hover{opacity:.9}
+input,textarea,select{width:100%;padding:12px;margin:7px 0 15px;border:1px solid #ccc;border-radius:6px;font-size:15px}
+textarea{min-height:150px;resize:vertical}
+label{font-weight:bold}
+.hidden{display:none!important}
+#status{padding:12px;margin:12px 0;border-radius:6px;background:#e0f2fe;color:#075985}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+.actions button{font-size:13px}
+.danger{background:#dc2626}
+.secondary{background:#475569}
+footer{text-align:center;padding:25px;color:#666}
+iframe{width:100%;aspect-ratio:16/9;border:0}
+@media(max-width:750px){
+.layout{grid-template-columns:1fr}
+header{align-items:flex-start;flex-direction:column}
+nav a,nav button{margin:0 12px 0 0}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>My Blog</h1>
+<nav>
+<a href="#" onclick="showHome();return false">Home</a>
+<a href="#login" onclick="showLogin();return false">Admin</a>
+<button id="logoutBtn" class="hidden" onclick="logout()">Logout</button>
+</nav>
+</header>
+
+<div class="container">
+
+<div id="status">ওয়েবসাইট সংযোগ হচ্ছে...</div>
+
+<section id="home">
+<div class="hero">
+<h2>Welcome to My Blog</h2>
+<p>আপনার পছন্দের লেখা, খবর ও নতুন পোস্ট পড়ুন।</p>
+</div>
+
+<div class="layout">
+<main>
+<div id="posts">
+পোস্ট লোড হচ্ছে...
+</div>
+</main>
+
+<aside>
+<div class="side">
+<h3>About Us</h3>
+<p>আমাদের ব্লগে আপনাকে স্বাগতম।</p>
+</div>
+<div class="side">
+<h3>Categories</h3>
+<div id="categories">ক্যাটাগরি লোড হচ্ছে...</div>
+</div>
+</aside>
+</div>
+</section>
+
+<section id="login" class="panel hidden">
+<h2>Admin Login</h2>
+<form id="loginForm">
+<label>Email Address</label>
+<input id="email" type="email" required placeholder="Admin Email">
+
+<label>Password</label>
+<input id="password" type="password" required placeholder="Password">
+
+<button type="submit">Login</button>
+</form>
+</section>
+
+<section id="dashboard" class="hidden">
+
+<div class="panel">
+<h2>Admin Dashboard</h2>
+<p id="adminEmail"></p>
+<button onclick="newPost()">Create New Post</button>
+<button class="secondary" onclick="showHome()">View Website</button>
+</div>
+
+<div id="editor" class="panel hidden">
+<h2 id="editorTitle">Create New Post</h2>
+
+<form id="postForm">
+<input type="hidden" id="postId">
+
+<label>Post Title</label>
+<input id="title" required placeholder="পোস্টের শিরোনাম">
+
+<label>Category</label>
+<input id="category" placeholder="যেমন: Technology">
+
+<label>Short Description</label>
+<textarea id="excerpt" style="min-height:75px" placeholder="পোস্টের সংক্ষিপ্ত বিবরণ"></textarea>
+
+<label>Post Content</label>
+<textarea id="content" required placeholder="এখানে পোস্ট লিখুন..."></textarea>
+
+<label>Image URL</label>
+<input id="image" type="url" placeholder="https://example.com/image.jpg">
+
+<label>YouTube Video URL</label>
+<input id="video" type="url" placeholder="https://www.youtube.com/watch?v=...">
+
+<label>Post Status</label>
+<select id="published">
+<option value="false">Draft</option>
+<option value="true">Publish</option>
+</select>
+
+<div class="actions">
+<button type="submit">Save Post</button>
+<button type="button" class="secondary" onclick="closeEditor()">Cancel</button>
+</div>
+</form>
+</div>
+
+<div class="panel">
+<h3>All Posts</h3>
+<div id="adminPosts">লোড হচ্ছে...</div>
+</div>
+
+</section>
+
+</div>
+
+<footer>
+<p>© 2026 My Blog. All Rights Reserved.</p>
+</footer>
+
+<script>
+// SUPABASE CONFIGURATION
+const SUPABASE_URL = "https://vfvszljsnqumeffixgku.supabase.co";
+
+const SUPABASE_KEY = "sb_publishable_MWqGLNFH1dAb9-Xh5RdDSg_NUAH93R_";
+
+const db = window.supabase.createClient(
+SUPABASE_URL,
+SUPABASE_KEY
+);
+
+let currentUser = null;
+let editingPost = null;
+
+// HTML নিরাপদে দেখানোর জন্য
+function esc(value){
+return String(value ?? "").replace(/[&<>"']/g, c => ({
+"&":"&amp;",
+"<":"&lt;",
+">":"&gt;",
+'"':"&quot;",
+"'":"&#39;"
+}[c]));
+}
+
+function message(text){
+document.getElementById("status").textContent=text;
+}
+
+function showHome(){
+document.getElementById("home").classList.remove("hidden");
+document.getElementById("login").classList.add("hidden");
+document.getElementById("dashboard").classList.add("hidden");
+}
+
+function showLogin(){
+document.getElementById("home").classList.add("hidden");
+document.getElementById("login").classList.remove("hidden");
+document.getElementById("dashboard").classList.add("hidden");
+}
+
+function showDashboard(){
+document.getElementById("home").classList.add("hidden");
+document.getElementById("login").classList.add("hidden");
+document.getElementById("dashboard").classList.remove("hidden");
+document.getElementById("logoutBtn").classList.remove("hidden");
+document.getElementById("adminEmail").textContent=currentUser.email;
+loadAdminPosts();
+}
+
+// ADMIN VERIFICATION
+async function verifyAdmin(user){
+const {data,error}=await db
+.from("admin_users")
+.select("user_id")
+.eq("user_id",user.id)
+.maybeSingle();
+
+if(error){
+throw error;
+}
+
+if(!data){
+await db.auth.signOut();
+currentUser=null;
+throw new Error("এই Account Admin হিসেবে অনুমোদিত নয়।");
+}
+
+currentUser=user;
+showDashboard();
+message("Admin Login সফল হয়েছে।");
+}
+
+// LOGIN
+document.getElementById("loginForm").addEventListener("submit",async e=>{
+e.preventDefault();
+
+message("Login হচ্ছে...");
+
+const email=document.getElementById("email").value;
+const password=document.getElementById("password").value;
+
+const {data,error}=await db.auth.signInWithPassword({
+email,password
+});
+
+if(error){
+message("Login Error: "+error.message);
+return;
+}
+
+try{
+await verifyAdmin(data.user);
+}catch(err){
+message("Admin Verification Error: "+err.message);
+}
+});
+
+// AUTH SESSION
+db.auth.onAuthStateChange((event,session)=>{
+if(session?.user){
+currentUser=session.user;
+setTimeout(async()=>{
+try{
+await verifyAdmin(session.user);
+}catch(err){
+message(err.message);
+}
+},0);
+}else{
+currentUser=null;
+document.getElementById("logoutBtn").classList.add("hidden");
+}
+});
+
+// PUBLIC POSTS
+async function loadPosts(){
+
+const {data,error}=await db
+.from("posts")
+.select("*")
+.eq("published",true)
+.order("created_at",{ascending:false});
+
+if(error){
+document.getElementById("posts").textContent=
+"পোস্ট লোড হয়নি: "+error.message;
+return;
+}
+
+renderPosts(data || []);
+loadCategories(data || []);
+}
+
+function youtubeEmbed(url){
+if(!url)return "";
+
+try{
+const u=new URL(url);
+let id="";
+
+if(u.hostname.includes("youtu.be")){
+id=u.pathname.slice(1);
+}else if(u.hostname.includes("youtube.com")){
+id=u.searchParams.get("v") ||
+u.pathname.split("/").pop();
+}
+
+if(!/^[a-zA-Z0-9_-]{11}$/.test(id))return "";
+
+return `<iframe src="https://www.youtube-nocookie.com/embed/${id}" allowfullscreen loading="lazy"></iframe>`;
+}catch(e){
+return "";
+}
+}
+
+function renderPosts(posts){
+
+const area=document.getElementById("posts");
+
+if(!posts.length){
+area.innerHTML="<div class='panel'>এখনো কোনো Published Post নেই।</div>";
+return;
+}
+
+area.innerHTML=posts.map(p=>`
+<article class="post">
+
+${p.image_url ?
+`<img src="${esc(p.image_url)}" alt="${esc(p.title)}" loading="lazy" onerror="this.style.display='none'">`
+:""}
+
+<div class="post-body">
+
+${p.category ? `<span class="tag">${esc(p.category)}</span>`:""}
+
+<h2>${esc(p.title)}</h2>
+
+<div class="meta">
+${new Date(p.created_at).toLocaleDateString("bn-BD")}
+</div>
+
+${p.excerpt ? `<p>${esc(p.excerpt)}</p>`:""}
+
+<p>${esc(p.content)}</p>
+
+${youtubeEmbed(p.video_url)}
+
+</div>
+</article>
+`).join("");
+}
+
+function loadCategories(posts){
+const names=[...new Set(posts.map(p=>p.category).filter(Boolean))];
+
+document.getElementById("categories").innerHTML=
+names.length
+?names.map(n=>`<p>${esc(n)}</p>`).join("")
+:"কোনো ক্যাটাগরি নেই।";
+}
+
+// NEW POST
+function newPost(){
+editingPost=null;
+document.getElementById("postForm").reset();
+document.getElementById("postId").value="";
+document.getElementById("editorTitle").textContent="Create New Post";
+document.getElementById("editor").classList.remove("hidden");
+}
+
+// EDIT POST
+function editPost(post){
+
+editingPost=post;
+
+document.getElementById("postId").value=post.id;
+document.getElementById("title").value=post.title || "";
+document.getElementById("category").value=post.category || "";
+document.getElementById("excerpt").value=post.excerpt || "";
+document.getElementById("content").value=post.content || "";
+document.getElementById("image").value=post.image_url || "";
+document.getElementById("video").value=post.video_url || "";
+document.getElementById("published").value=String(post.published);
+
+document.getElementById("editorTitle").textContent="Edit Post";
+document.getElementById("editor").classList.remove("hidden");
+}
+
+function closeEditor(){
+document.getElementById("editor").classList.add("hidden");
+}
+
+// SAVE POST
+document.getElementById("postForm").addEventListener("submit",async e=>{
+e.preventDefault();
+
+if(!currentUser){
+message("প্রথমে Admin Login করুন।");
+return;
+}
+
+const postId=document.getElementById("postId").value;
+
+const postData={
+title:document.getElementById("title").value.trim(),
+category:document.getElementById("category").value.trim() || null,
+excerpt:document.getElementById("excerpt").value.trim() || null,
+content:document.getElementById("content").value,
+image_url:document.getElementById("image").value.trim() || null,
+video_url:document.getElementById("video").value.trim() || null,
+published:document.getElementById("published").value==="true",
+updated_at:new Date().toISOString()
+};
+
+message("পোস্ট সংরক্ষণ হচ্ছে...");
+
+let result;
+
+if(postId){
+result=await db.from("posts")
+.update(postData)
+.eq("id",postId);
+}else{
+postData.author_id=currentUser.id;
+postData.created_at=new Date().toISOString();
+
+result=await db.from("posts").insert(postData);
+}
+
+if(result.error){
+message("Save Error: "+result.error.message);
+return;
+}
+
+message("পোস্ট সফলভাবে সংরক্ষণ হয়েছে।");
+closeEditor();
+loadAdminPosts();
+loadPosts();
+});
+
+// ADMIN POSTS
+async function loadAdminPosts(){
+
+const area=document.getElementById("adminPosts");
+
+const {data,error}=await db
+.from("posts")
+.select("*")
+.order("created_at",{ascending:false});
+
+if(error){
+area.textContent="Error: "+error.message;
+return;
+}
+
+if(!data.length){
+area.textContent="এখনো কোনো পোস্ট তৈরি হয়নি।";
+return;
+}
+
+area.innerHTML=data.map(p=>`
+<div style="border-bottom:1px solid #ddd;padding:15px 0">
+
+<strong>${esc(p.title)}</strong>
+
+<p>
+<span class="tag">${p.published?"Published":"Draft"}</span>
+</p>
+
+<div class="actions">
+<button onclick="editPostById('${esc(p.id)}')">Edit</button>
+<button class="danger" onclick="deletePost('${esc(p.id)}')">Delete</button>
+</div>
+
+</div>
+`).join("");
+
+// Edit-এর জন্য Post data রাখা
+window.allAdminPosts=data;
+}
+
+function editPostById(id){
+const post=window.allAdminPosts.find(p=>p.id===id);
+if(post)editPost(post);
+}
+
+// DELETE POST
+async function deletePost(id){
+
+if(!confirm("আপনি কি এই পোস্ট Delete করতে চান?"))return;
+
+const {error}=await db
+.from("posts")
+.delete()
+.eq("id",id);
+
+if(error){
+message("Delete Error: "+error.message);
+return;
+}
+
+message("পোস্ট Delete হয়েছে।");
+loadAdminPosts();
+loadPosts();
+}
+
+// LOGOUT
+async function logout(){
+await db.auth.signOut();
+currentUser=null;
+
+document.getElementById("dashboard").classList.add("hidden");
+document.getElementById("logoutBtn").classList.add("hidden");
+
+showHome();
+message("আপনি Logout করেছেন।");
+}
+
+// START
+loadPosts();
+
+</script>
+</body>
+</html>
